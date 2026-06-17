@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Register — PassGuard{% endblock %}
+
+{% block body_class %}tester-page{% endblock %}
+{% block main_class %}tester-main{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="card-title fw-bold mb-1">
+          <i class="bi bi-person-plus-fill me-2 text-success"></i>Create Account
+        </h2>
+        <p class="text-muted mb-4">Join PassGuard to get started</p>
+
+        <form method="POST" action="{{ url_for('auth.register') }}">
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input
+              type="text" name="username" class="form-control"
+              placeholder="user123" required autofocus
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Email address</label>
+            <input
+              type="email" name="email" class="form-control"
+              placeholder="you@example.com" required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <div class="input-group">
+              <input
+                type="password" name="password" id="regPassword"
+                class="form-control" placeholder="Min 8 characters"
+                required oninput="liveCheck(this.value)"
+              />
+              <button class="btn btn-outline-secondary" type="button" onclick="toggleVis('regPassword', this)">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            <!-- Live strength bar on register page -->
+            <div class="mt-2" id="strengthBox" style="display:none;">
+              <div class="progress" style="height: 6px;">
+                <div class="progress-bar" id="strengthBar" role="progressbar" style="width: 0%;"></div>
+              </div>
+              <small class="text-muted mt-1 d-block" id="strengthLabel"></small>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Confirm Password</label>
+            <div class="input-group">
+              <input
+                type="password" name="confirm_password" id="confirmPassword"
+                class="form-control" placeholder="Repeat password" required
+              />
+              <button class="btn btn-outline-secondary" type="button" onclick="toggleVis('confirmPassword', this)">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-success w-100">Create Account</button>
+        </form>
+
+        <hr class="my-4"/>
+        <p class="text-center text-muted mb-0">
+          Already have an account?
+          <a href="{{ url_for('auth.login') }}">Login here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function liveCheck(password) {
+  const box = document.getElementById("strengthBox");
+  const bar = document.getElementById("strengthBar");
+  const label = document.getElementById("strengthLabel");
+  if (!password) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const res = await fetch("/api/check-strength", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password })
+  });
+  const data = await res.json();
+  const colors = ["danger", "warning", "info", "primary", "success"];
+  bar.style.width = data.percent + "%";
+  bar.className = `progress-bar bg-${colors[data.score]}`;
+  label.textContent = data.label;
+}
+</script>
+{% endblock %}

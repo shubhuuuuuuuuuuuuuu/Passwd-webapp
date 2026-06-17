@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}My Activity | PassGuard{% endblock %}
+{% block body_class %}tester-page{% endblock %}
+
+{% block main_class %}tester-main{% endblock %}
+{% block content %}
+
+<div class="activity-page">
+
+    <div class="activity-header">
+
+    <h1>
+        <i class="bi bi-shield-check"></i>
+        My Security Activity
+    </h1>
+
+    <p>
+        Review account actions and security events associated with your account.
+    </p>
+
+</div>
+
+    {% if logs %}
+
+        {% for log in logs %}
+
+        <div class="activity-card">
+
+            <div class="activity-icon">
+
+                {% if log.event == "login" %}
+                    <i class="bi bi-box-arrow-in-right text-success"></i>
+
+                {% elif log.event == "logout" %}
+                    <i class="bi bi-box-arrow-right text-danger"></i>
+
+                {% elif log.event == "register" %}
+                    <i class="bi bi-person-plus-fill text-info"></i>
+
+                {% elif log.event == "password_generated" %}
+                    <i class="bi bi-key-fill text-warning"></i>
+
+                {% else %}
+                    <i class="bi bi-shield-fill text-secondary"></i>
+                {% endif %}
+
+            </div>
+
+            <div class="activity-content">
+
+                <h5>{{ log.event.replace('_', ' ').title() }}</h5>
+
+                <small>
+                    {{ log.timestamp.strftime('%d %b %Y, %I:%M %p') }}
+                </small>
+
+                <div class="mt-2">
+                    <span class="badge bg-success">
+                        {{ log.status }}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-activity">
+
+            <i class="bi bi-shield-lock"></i>
+
+            <h3>No activity yet</h3>
+
+            <p>
+                Start using PassGuard to build your security history.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Password Strength Testing Tool - PassGuard{% endblock %}
+{% block body_class %}tester-page{% endblock %}
+{% block main_class %}tester-main{% endblock %}
+
+{% block content %}
+<section class="tester-hero">
+  <div class="hero-copy">
+    <span class="eyebrow"><i class="bi bi-shield-check me-2"></i>Password security lab</span>
+    <h1>Test the strength of your password</h1>
+    <p>Check crack time, common-password risk, and practical feedback instantly.</p>
+  </div>
+</section>
+
+<section class="tester-panel" aria-labelledby="testerTitle">
+  <div class="panel-heading">
+    <h2 id="testerTitle">Password Strength Testing Tool</h2>
+    <p>Think you have a strong password? Find out below.</p>
+  </div>
+
+  <form class="strength-form" method="POST" action="{{ url_for('main.check') }}">
+    <label class="floating-label" for="homePassword">Evaluate your password:</label>
+    <div class="password-input-row">
+      <input
+        type="text"
+        name="password"
+        id="homePassword"
+        class="password-input"
+        placeholder="Type or paste a password"
+        autocomplete="off"
+        spellcheck="false"
+        oninput="homeLiveCheck(this.value)"
+      />
+      <button class="icon-button" type="button" onclick="toggleVis('homePassword', this)" title="Hide or show password">
+        <i class="bi bi-eye-slash"></i>
+      </button>
+    </div>
+
+    <div class="strength-summary" id="homeStrengthBox">
+      <div class="summary-topline">
+        <span>Your password strength</span>
+        <span class="strength-pill" id="homeLabel">Waiting</span>
+      </div>
+      <div class="meter-track" aria-hidden="true">
+        <div class="meter-fill" id="homeBar"></div>
+      </div>
+      <div class="result-line">
+        <span>Estimated time to crack:</span>
+        <strong id="homeCrack">Type a password</strong>
+      </div>
+      <div class="common-warning" id="homeCommon">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        This is a commonly used password.
+      </div>
+      <ul class="suggestion-list" id="homeSuggestions"></ul>
+    </div>
+  </form>
+</section>
+
+<section class="strength-table" aria-labelledby="tableTitle">
+  <h2 id="tableTitle">Password Strength Table</h2>
+  <button class="table-toggle" type="button">
+    <i class="bi bi-arrow-left-right"></i>
+    Toggle to passphrases
+  </button>
+
+  <div class="table-list">
+    <div class="table-row">
+      <span class="sample">password</span>
+      <div class="sample-meter"><span style="width: 18%"></span></div>
+      <strong class="weak">Very weak</strong>
+    </div>
+    <div class="table-row">
+      <span class="sample">Summer2026</span>
+      <div class="sample-meter"><span style="width: 48%"></span></div>
+      <strong class="fair">Fair</strong>
+    </div>
+    <div class="table-row">
+      <span class="sample">Blue-River-42-Cloud</span>
+      <div class="sample-meter"><span style="width: 76%"></span></div>
+      <strong class="strong">Strong</strong>
+    </div>
+    <div class="table-row">
+      <span class="sample">v7!TqL9#rN2@pX5</span>
+      <div class="sample-meter"><span style="width: 94%"></span></div>
+      <strong class="excellent">Very strong</strong>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const homeColors = ["#ff5d73", "#ffb454", "#38c7d4", "#63a9ff", "#62df99"];
+const homeLabels = ["Very Weak", "Weak", "Fair", "Strong", "Very Strong"];
+
+async function homeLiveCheck(password) {
+  const label = document.getElementById("homeLabel");
+  const bar = document.getElementById("homeBar");
+  const crack = document.getElementById("homeCrack");
+  const common = document.getElementById("homeCommon");
+  const suggestions = document.getElementById("homeSuggestions");
+
+  if (!password) {
+    label.textContent = "Waiting";
+    label.style.backgroundColor = "#243348";
+    bar.style.width = "0%";
+    bar.style.backgroundColor = "#63a9ff";
+    crack.textContent = "Type a password";
+    common.style.display = "none";
+    suggestions.innerHTML = "";
+    return;
+  }
+
+  const res = await fetch("{{ url_for('main.api_check_strength') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password })
+  });
+  const data = await res.json();
+  const color = homeColors[data.score] || homeColors[0];
+
+  label.textContent = homeLabels[data.score] || data.label;
+  label.style.backgroundColor = color;
+  bar.style.width = data.percent + "%";
+  bar.style.backgroundColor = color;
+  crack.textContent = data.crack_time;
+  common.style.display = data.is_common ? "flex" : "none";
+  suggestions.innerHTML = "";
+
+  data.suggestions.forEach((tip) => {
+    const li = document.createElement("li");
+    li.textContent = tip;
+    suggestions.appendChild(li);
+  });
+}
+</script>
+{% endblock %}

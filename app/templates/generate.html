@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block body_class %}tester-page{% endblock %}
+{% block title %}Generate Password — PassGuard{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-lg-7">
+    <h2 class="fw-bold mb-1"><i class="bi bi-stars me-2 text-success"></i>Password Generator</h2>
+    <p class="text-muted mb-4">Generate a cryptographically secure password tailored to your needs.</p>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-4">
+
+        <!-- Generated password display -->
+        <div class="input-group mb-4">
+          <input
+            type="text" id="generatedPassword" class="form-control form-control-lg font-monospace"
+            placeholder="Click generate..." readonly
+          />
+          <button class="btn btn-outline-secondary" onclick="copyPassword()" title="Copy">
+            <i class="bi bi-clipboard" id="copyIcon"></i>
+          </button>
+        </div>
+
+        <!-- Strength bar for generated password -->
+        <div id="genStrengthBox" style="display:none;" class="mb-4">
+          <div class="d-flex justify-content-between mb-1">
+            <small class="fw-semibold" id="genLabel"></small>
+            <small class="text-muted" id="genCrack"></small>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar" id="genBar" role="progressbar" style="width:0%; transition: width 0.3s;"></div>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Length: <span id="lengthVal" class="text-primary">16</span>
+          </label>
+          <input
+            type="range" class="form-range" min="8" max="64" value="16" id="lengthSlider"
+            oninput="document.getElementById('lengthVal').textContent = this.value"
+          />
+          <div class="d-flex justify-content-between">
+            <small class="text-muted">8</small>
+            <small class="text-muted">64</small>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="useUpper" checked/>
+              <label class="form-check-label" for="useUpper">Uppercase (A–Z)</label>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="useDigits" checked/>
+              <label class="form-check-label" for="useDigits">Digits (0–9)</label>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="useSymbols" checked/>
+              <label class="form-check-label" for="useSymbols">Symbols (!@#…)</label>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-success btn-lg w-100" onclick="generatePassword()">
+          <i class="bi bi-arrow-clockwise me-2"></i>Generate Password
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const colors = ["danger", "warning", "info", "primary", "success"];
+
+async function generatePassword() {
+  const btn = document.querySelector("button.btn-success");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating...';
+
+  const res = await fetch("/api/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      length: parseInt(document.getElementById("lengthSlider").value),
+      use_upper: document.getElementById("useUpper").checked,
+      use_digits: document.getElementById("useDigits").checked,
+      use_symbols: document.getElementById("useSymbols").checked,
+    })
+  });
+  const data = await res.json();
+
+  document.getElementById("generatedPassword").value = data.password;
+
+  const s = data.strength;
+  const box = document.getElementById("genStrengthBox");
+  box.style.display = "block";
+  const bar = document.getElementById("genBar");
+  bar.style.width = s.percent + "%";
+  bar.className = `progress-bar bg-${colors[s.score]}`;
+  document.getElementById("genLabel").textContent = s.label;
+  document.getElementById("genLabel").className = `fw-semibold text-${colors[s.score]}`;
+  document.getElementById("genCrack").textContent = "Crack time: " + s.crack_time;
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Generate Password';
+}
+
+function copyPassword() {
+  const val = document.getElementById("generatedPassword").value;
+  if (!val) return;
+  navigator.clipboard.writeText(val).then(() => {
+    const icon = document.getElementById("copyIcon");
+    icon.className = "bi bi-clipboard-check text-success";
+    setTimeout(() => icon.className = "bi bi-clipboard", 2000);
+  });
+}
+</script>
+{% endblock %}
